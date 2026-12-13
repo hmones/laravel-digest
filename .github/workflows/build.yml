@@ -6,72 +6,22 @@ on:
   pull_request:
     types: [ opened, synchronize, reopened ]
 jobs:
-  testing-php82:
-    name: "Testing PHP 8.2"
+  tests:
+    name: "Testing PHP ${{ matrix.php }}"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '8.2', '8.3', '8.4', '8.5' ]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Setup php
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: 8.2
-          extensions: dom, curl, libxml, mbstring, redis, zip
-          coverage: none
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
-      - name: Execute tests
-        run: vendor/bin/phpunit
-  testing-php83:
-    name: "Testing PHP 8.3"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Setup php
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: 8.3
-          extensions: dom, curl, libxml, mbstring, redis, zip
-          coverage: none
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
-      - name: Execute tests
-        run: vendor/bin/phpunit
-  testing-php84:
-    name: "Testing PHP 8.4"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Setup php
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: 8.4
-          extensions: dom, curl, libxml, mbstring, redis, zip
-          coverage: none
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
-      - name: Execute tests
-        run: vendor/bin/phpunit
-  testing-php85:
-    name: "Testing PHP 8.5"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Setup php
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: 8.5
+          php-version: ${{ matrix.php }}
           extensions: dom, curl, libxml, mbstring, redis, zip
           coverage: none
       - name: Install dependencies
