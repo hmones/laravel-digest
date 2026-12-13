@@ -10,7 +10,9 @@ use Illuminate\Support\Facades\Mail;
 class LaravelDigest
 {
     protected string $method;
+
     protected array $frequencies;
+
     protected array $customFrequencies;
 
     public function __construct()

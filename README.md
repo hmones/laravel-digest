@@ -2,7 +2,6 @@
 
 <p align="center">
 <a href="https://github.com/hmones/laravel-digest/actions"><img src="https://github.com/hmones/laravel-digest/actions/workflows/build.yml/badge.svg" alt="Build Status"></a>
-<a href="https://github.styleci.io/repos/450457021"><img src="https://github.styleci.io/repos/450457021/shield" alt="Style CI"></a>
 <a href="https://packagist.org/packages/hmones/laravel-digest"><img src="http://poser.pugx.org/hmones/laravel-digest/downloads" alt="Total Downloads"></a>
 <a href="https://packagist.org/packages/hmones/laravel-digest"><img src="https://img.shields.io/github/v/release/hmones/laravel-digest" alt="Latest Stable Version"></a>
 <a href="https://packagist.org/packages/hmones/laravel-digest"><img src="http://poser.pugx.org/hmones/laravel-digest/license" alt="License"></a>

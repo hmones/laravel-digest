@@ -1,0 +1,21 @@
+#!/bin/sh
+# Runs Laravel Pint in test mode before pushing.
+# Blocks the push if any file would be reformatted.
+# To enable: git config core.hooksPath .githooks
+
+if [ ! -x vendor/bin/pint ]; then
+    echo "pre-push: vendor/bin/pint not found. Run 'composer install' first." >&2
+    exit 1
+fi
+
+echo "pre-push: running Pint..."
+vendor/bin/pint --test
+status=$?
+
+if [ $status -ne 0 ]; then
+    echo "" >&2
+    echo "pre-push: Pint found style issues. Run 'composer fix' to auto-correct." >&2
+    exit $status
+fi
+
+exit 0

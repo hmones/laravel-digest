@@ -11,6 +11,23 @@ If you want to contribute but do not know where to start, this list provides som
 - Add configuration options for changing where Facades are stored
 - Add force option to override
 
+## Development Setup
+
+After cloning, enable the versioned git hooks so Pint runs before every push:
+
+```bash
+composer install
+git config core.hooksPath .githooks
+```
+
+Useful scripts:
+
+- `composer test` — run the PHPUnit suite
+- `composer lint` — check code style (Pint, dry-run)
+- `composer fix` — auto-apply code style fixes
+
+CI runs Pint in `--test` mode and will fail the build on any style issue, so running `composer fix` before pushing (or relying on the pre-push hook) is recommended.
+
 ## Pull Requests
 
 - **Add tests!** - Your patch won't be accepted if it doesn't have tests.
