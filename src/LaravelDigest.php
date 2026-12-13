@@ -2,10 +2,12 @@
 
 namespace Hmones\LaravelDigest;
 
+use Hmones\LaravelDigest\Enums\DigestType;
 use Hmones\LaravelDigest\Models\Digest as Model;
-use Illuminate\Contracts\Mail\Mailable;
+use Hmones\LaravelDigest\Support\NotifiableResolver;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 
 class LaravelDigest
 {
@@ -37,56 +39,88 @@ class LaravelDigest
         return $this->frequencies;
     }
 
-    public function add(string $batch, string $mailable, $data, $frequency = null): bool
+    public function add(string $batch, string $dispatchable, $data, $frequency = null, mixed $to = null): bool
     {
-        if (! $this->isValidFrequency($frequency) || ! $this->isValidMailable($mailable)) {
+        $type = $this->resolveType($dispatchable);
+
+        if ($type === null || ! $this->isValidFrequency($frequency)) {
+            return false;
+        }
+
+        if ($type === DigestType::Notification && $to === null) {
             return false;
         }
 
         $frequency = $frequency ?? config('laravel-digest.amount.threshold');
+        $notifiable = $to !== null ? NotifiableResolver::toRecipe($to) : null;
 
-        Model::create(compact(['batch', 'mailable', 'frequency', 'data']));
+        Model::create([
+            'batch' => $batch,
+            'type' => $type,
+            'dispatchable' => $dispatchable,
+            'frequency' => $frequency,
+            'notifiable' => $notifiable,
+            'data' => $data,
+        ]);
 
         $isAmountBased = ! in_array($frequency, $this->frequencies);
 
         if ($isAmountBased && config('laravel-digest.amount.enabled')) {
-            $this->dispatchIfThresholdReached($batch, $mailable, (int) $frequency);
+            $this->dispatchIfThresholdReached($batch, $type, $dispatchable, $notifiable, (int) $frequency);
         }
 
         return true;
     }
 
-    protected function dispatchIfThresholdReached(string $batch, string $mailable, int $threshold): void
+    protected function dispatchIfThresholdReached(string $batch, DigestType $type, string $dispatchable, ?array $notifiable, int $threshold): void
     {
-        DB::transaction(function () use ($batch, $mailable, $threshold) {
-            $records = Model::where('batch', $batch)
-                ->where('mailable', $mailable)
-                ->whereNotIn('frequency', $this->frequencies)
-                ->lockForUpdate()
-                ->get();
+        DB::transaction(function () use ($batch, $type, $dispatchable, $notifiable, $threshold) {
+            $query = Model::where('batch', $batch)
+                ->where('type', $type->value)
+                ->where('dispatchable', $dispatchable)
+                ->whereNotIn('frequency', $this->frequencies);
+
+            if ($notifiable === null) {
+                $query->whereNull('notifiable');
+            } else {
+                $query->where('notifiable', json_encode($notifiable));
+            }
+
+            $records = $query->lockForUpdate()->get();
 
             if ($records->count() < $threshold) {
                 return;
             }
 
-            $this->sendBatch($this->method, $mailable, $records->pluck('data')->toArray());
+            $this->sendBatch($type, $dispatchable, $records->pluck('data')->toArray(), $notifiable);
             Model::whereIn('id', $records->pluck('id')->all())->delete();
         });
     }
 
-    protected function sendBatch(string $method, string $mailable, array $data): void
+    protected function sendBatch(DigestType $type, string $dispatchable, array $data, ?array $notifiable): void
     {
-        Mail::$method(new $mailable($data));
+        if ($type === DigestType::Notification) {
+            $target = NotifiableResolver::fromRecipe($notifiable);
+            if ($target === null) {
+                return;
+            }
+            $method = $this->method === 'send' ? 'sendNow' : 'send';
+            Notification::$method($target, new $dispatchable($data));
+
+            return;
+        }
+
+        Mail::{$this->method}(new $dispatchable($data));
+    }
+
+    protected function resolveType(string $dispatchable): ?DigestType
+    {
+        return DigestType::forClass($dispatchable);
     }
 
     protected function isValidFrequency($frequency): bool
     {
         return (config('laravel-digest.frequency.enabled') && in_array($frequency, $this->frequencies))
             || (config('laravel-digest.amount.enabled') && ((int) $frequency !== 0 || is_null($frequency)));
-    }
-
-    protected function isValidMailable(string $mailable): bool
-    {
-        return class_exists($mailable) && is_subclass_of($mailable, Mailable::class);
     }
 }

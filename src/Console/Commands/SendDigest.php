@@ -2,10 +2,13 @@
 
 namespace Hmones\LaravelDigest\Console\Commands;
 
+use Hmones\LaravelDigest\Enums\DigestType;
 use Hmones\LaravelDigest\Facades\Digest;
 use Hmones\LaravelDigest\Models\Digest as Model;
+use Hmones\LaravelDigest\Support\NotifiableResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 
 class SendDigest extends Command
 {
@@ -42,15 +45,29 @@ class SendDigest extends Command
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $batches = $records->groupBy(fn (Model $record) => $record->batch.'|'.$record->mailable);
+        $batches = $records->groupBy(fn (Model $record) => implode('|', [
+            $record->batch,
+            $record->type->value,
+            $record->dispatchable,
+            $record->notifiable ? json_encode($record->notifiable) : '',
+        ]));
 
         foreach ($batches as $batch) {
             $first = $batch->first();
-            $mailable = $first->mailable;
+            $dispatchable = $first->dispatchable;
             $data = $batch->pluck('data')->toArray();
             $ids = $batch->pluck('id')->all();
 
-            Mail::$method(new $mailable($data));
+            if ($first->type === DigestType::Notification) {
+                $target = NotifiableResolver::fromRecipe($first->notifiable);
+                if ($target !== null) {
+                    $notificationMethod = $method === 'send' ? 'sendNow' : 'send';
+                    Notification::$notificationMethod($target, new $dispatchable($data));
+                }
+            } else {
+                Mail::$method(new $dispatchable($data));
+            }
+
             Model::whereIn('id', $ids)->delete();
         }
     }

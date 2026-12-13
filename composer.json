@@ -29,6 +29,16 @@
         "phpunit/phpunit": "^10.5|^11.0|^12.0",
         "orchestra/testbench": "^9.0|^10.0|^11.0"
     },
+    "suggest": {
+        "laravel/slack-notification-channel": "Send digests to Slack (official channel).",
+        "laravel/vonage-notification-channel": "Send digests via SMS through Vonage (official channel).",
+        "laravel-notification-channels/webhook": "Deliver digests to any HTTP endpoint (Zapier, n8n, custom webhooks).",
+        "laravel-notification-channels/microsoft-teams": "Send digests to Microsoft Teams channels.",
+        "laravel-notification-channels/discord": "Send digests to Discord channels.",
+        "laravel-notification-channels/telegram": "Send digests via Telegram.",
+        "laravel-notification-channels/pagerduty": "Trigger PagerDuty incidents from digests.",
+        "laravel-notification-channels/opsgenie": "Trigger Opsgenie alerts from digests."
+    },
     "autoload": {
         "psr-4": {
             "Hmones\\LaravelDigest\\": "src/"

@@ -2,6 +2,7 @@
 
 namespace Hmones\LaravelDigest\Models;
 
+use Hmones\LaravelDigest\Enums\DigestType;
 use Illuminate\Database\Eloquent\Model;
 
 class Digest extends Model
@@ -15,6 +16,8 @@ class Digest extends Model
     protected $guarded = [];
 
     protected $casts = [
+        'type' => DigestType::class,
         'data' => 'array',
+        'notifiable' => 'array',
     ];
 }

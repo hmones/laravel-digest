@@ -137,6 +137,118 @@ class UserObserver
 ```
 5. The package will take care of everything else and send emails once the number of registered users reach 10.
 
+## Sending digests to Slack, Teams, Discord, SMS, webhooks, and more
+
+Laravel Digest can dispatch digests through any
+[Laravel notification channel](https://laravel.com/docs/notifications) — Slack, Microsoft
+Teams, Discord, Telegram, PagerDuty, Opsgenie, Vonage/Twilio SMS, Firebase / APN push,
+database, broadcast, generic webhooks, or any community channel from
+[laravel-notification-channels.com](https://laravel-notification-channels.com).
+
+The package itself does **not** bundle any channel driver. You bring the channel package
+you want, write a Laravel `Notification` class, and pass a notifiable to `Digest::add()`.
+
+### Step 1 — install the channel you want
+
+Pick the package for your target and install it. For example, to send to Slack:
+
+```bash
+composer require laravel/slack-notification-channel
+```
+
+A few popular choices:
+
+| Target | Composer package |
+|---|---|
+| Slack | `laravel/slack-notification-channel` |
+| Microsoft Teams | `laravel-notification-channels/microsoft-teams` |
+| Discord | `laravel-notification-channels/discord` |
+| Telegram | `laravel-notification-channels/telegram` |
+| PagerDuty | `laravel-notification-channels/pagerduty` |
+| Opsgenie | `laravel-notification-channels/opsgenie` |
+| Generic webhook (Zapier, n8n, custom) | `laravel-notification-channels/webhook` |
+| SMS (Vonage) | `laravel/vonage-notification-channel` |
+| Database / Broadcast / Mail | *(built into Laravel)* |
+
+### Step 2 — write a Notification class
+
+It takes the aggregated `$data` array in its constructor, exactly like a Mailable would.
+`via()` returns the channel(s) you want, and each channel gets its own `to<Channel>()`
+builder method. You can target several channels at once.
+
+```php
+<?php
+
+namespace App\Notifications;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Notifications\Messages\SlackMessage;
+use Illuminate\Notifications\Notification;
+
+class ErrorDigestNotification extends Notification
+{
+    use Queueable;
+
+    public function __construct(public array $data) {}
+
+    public function via($notifiable): array
+    {
+        return ['slack']; // or ['slack', 'mail', 'database']
+    }
+
+    public function toSlack($notifiable): SlackMessage
+    {
+        return (new SlackMessage)
+            ->content(count($this->data).' new errors in the last hour');
+    }
+}
+```
+
+### Step 3 — register the digest with `Digest::add()`
+
+Pass the Notification class as the handler and a `to:` recipient. The recipient can be:
+
+- an **Eloquent model** with the `Notifiable` trait (e.g. a `User`), or
+- a plain **routes array** like `['slack' => $webhookUrl]` for on-demand delivery when
+  there is no user model behind the digest.
+
+```php
+use App\Notifications\ErrorDigestNotification;
+use Hmones\LaravelDigest\Facades\Digest;
+
+Digest::add(
+    batch: 'errors',
+    handler: ErrorDigestNotification::class,
+    data: ['message' => $exception->getMessage()],
+    frequency: 'hourly',                                // or an int threshold, or 'daily'
+    to: ['slack' => config('services.slack.webhook')],  // or $user, etc.
+);
+```
+
+Or to a user model:
+
+```php
+Digest::add('weeklyReport', WeeklyReportNotification::class, $row, 'weekly', to: $user);
+```
+
+Everything else (frequency, thresholds, queueing via the `method` config) is identical to
+the Mailable path. Digests are grouped by batch **and** by recipient, so the same
+notification sent to different Slack webhooks or different users is batched separately.
+
+### Multi-channel fan-out
+
+`via()` can return several channels, so one `Digest::add()` call can fan a digest out to
+mail, Slack and PagerDuty at the same time — no extra configuration in Laravel Digest.
+
+```php
+public function via($notifiable): array
+{
+    return ['mail', 'slack', 'pagerduty'];
+}
+```
+
+A `DefaultDigestNotification` class ships with the package as a minimal reference if you
+want a starting point.
 
 ## Change log
 
