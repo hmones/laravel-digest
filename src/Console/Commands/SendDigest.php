@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Mail;
 
 class SendDigest extends Command
 {
-    protected $signature = 'digest:send {frequency : Takes one of three values daily, weekly and monthly}';
+    protected $signature = 'digest:send {frequency : A configured frequency name (daily, weekly, monthly, or any custom frequency defined in config)}';
 
     protected $description = 'Send Digest Emails Stored in the Database';
 
@@ -30,26 +30,28 @@ class SendDigest extends Command
         }
 
         $this->info('Sending '.$frequency.' emails');
-        $this->sendBatches($frequency);
-        $this->deleteBatches($frequency);
+        $this->dispatchBatches($frequency);
         $this->info(ucfirst($frequency).' emails sent');
     }
 
-    protected function sendBatches(string $frequency): void
+    protected function dispatchBatches(string $frequency): void
     {
-        $batches = Model::where('frequency', $frequency)->orderBy('created_at', 'desc')->get()->groupBy('batch');
+        $method = config('laravel-digest.method');
+
+        $records = Model::where('frequency', $frequency)
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $batches = $records->groupBy(fn (Model $record) => $record->batch.'|'.$record->mailable);
 
         foreach ($batches as $batch) {
-            $mailable = optional($batch->first())->mailable;
-            $method = config('laravel-digest.method');
+            $first = $batch->first();
+            $mailable = $first->mailable;
             $data = $batch->pluck('data')->toArray();
+            $ids = $batch->pluck('id')->all();
 
             Mail::$method(new $mailable($data));
+            Model::whereIn('id', $ids)->delete();
         }
-    }
-
-    protected function deleteBatches(string $frequency): void
-    {
-        Model::where('frequency', $frequency)->delete();
     }
 }

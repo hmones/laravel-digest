@@ -37,11 +37,6 @@ class LaravelDigestServiceProvider extends ServiceProvider
         $this->app->singleton('digest', fn () => new LaravelDigest());
     }
 
-    public function provides(): array
-    {
-        return ['laravel-digest'];
-    }
-
     protected function scheduleDigestCommands(): void
     {
         $this->app->afterResolving(Schedule::class, function (Schedule $schedule) {

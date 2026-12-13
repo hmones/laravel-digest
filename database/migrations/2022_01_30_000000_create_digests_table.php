@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateDigestsTable extends Migration
-{
+return new class extends Migration {
     public function up(): void
     {
         Schema::create('digests', function (Blueprint $table) {
@@ -15,6 +14,8 @@ class CreateDigestsTable extends Migration
             $table->string('frequency')->nullable();
             $table->text('data')->nullable();
             $table->timestamps();
+
+            $table->index(['frequency', 'batch']);
         });
     }
 
@@ -22,4 +23,4 @@ class CreateDigestsTable extends Migration
     {
         Schema::dropIfExists('digests');
     }
-}
+};

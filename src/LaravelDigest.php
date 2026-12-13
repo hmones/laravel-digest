@@ -3,14 +3,15 @@
 namespace Hmones\LaravelDigest;
 
 use Hmones\LaravelDigest\Models\Digest as Model;
+use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class LaravelDigest
 {
-    protected $method;
-    protected $digests;
-    protected $frequencies;
-    protected $customFrequencies;
+    protected string $method;
+    protected array $frequencies;
+    protected array $customFrequencies;
 
     public function __construct()
     {
@@ -48,12 +49,24 @@ class LaravelDigest
             return true;
         }
 
-        $batchRecords = Model::where('batch', $batch)->whereNotIn('frequency', $this->frequencies)->latest();
-
-        if (config('laravel-digest.amount.enabled') && $batchRecords->count() >= $frequency) {
-            $this->sendBatch($this->method, $mailable, $batchRecords->pluck('data')->toArray());
-            $batchRecords->delete();
+        if (! config('laravel-digest.amount.enabled')) {
+            return true;
         }
+
+        DB::transaction(function () use ($batch, $mailable, $frequency) {
+            $records = Model::where('batch', $batch)
+                ->where('mailable', $mailable)
+                ->whereNotIn('frequency', $this->frequencies)
+                ->lockForUpdate()
+                ->get();
+
+            if ($records->count() < (int) $frequency) {
+                return;
+            }
+
+            $this->sendBatch($this->method, $mailable, $records->pluck('data')->toArray());
+            Model::whereIn('id', $records->pluck('id')->all())->delete();
+        });
 
         return true;
     }
@@ -71,6 +84,6 @@ class LaravelDigest
 
     protected function isValidMailable(string $mailable): bool
     {
-        return class_exists($mailable);
+        return class_exists($mailable) && is_subclass_of($mailable, Mailable::class);
     }
 }
