@@ -15,8 +15,6 @@ return new class extends Migration
             $table->string('frequency')->nullable();
             $table->text('data')->nullable();
             $table->timestamps();
-
-            $table->index(['frequency', 'batch']);
         });
     }
 
