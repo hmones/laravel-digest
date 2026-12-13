@@ -3,14 +3,17 @@
 namespace Hmones\LaravelDigest;
 
 use Hmones\LaravelDigest\Models\Digest as Model;
+use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 class LaravelDigest
 {
-    protected $method;
-    protected $digests;
-    protected $frequencies;
-    protected $customFrequencies;
+    protected string $method;
+
+    protected array $frequencies;
+
+    protected array $customFrequencies;
 
     public function __construct()
     {
@@ -44,18 +47,31 @@ class LaravelDigest
 
         Model::create(compact(['batch', 'mailable', 'frequency', 'data']));
 
-        if (in_array($frequency, $this->frequencies)) {
-            return true;
-        }
+        $isAmountBased = ! in_array($frequency, $this->frequencies);
 
-        $batchRecords = Model::where('batch', $batch)->whereNotIn('frequency', $this->frequencies)->latest();
-
-        if (config('laravel-digest.amount.enabled') && $batchRecords->count() >= $frequency) {
-            $this->sendBatch($this->method, $mailable, $batchRecords->pluck('data')->toArray());
-            $batchRecords->delete();
+        if ($isAmountBased && config('laravel-digest.amount.enabled')) {
+            $this->dispatchIfThresholdReached($batch, $mailable, (int) $frequency);
         }
 
         return true;
+    }
+
+    protected function dispatchIfThresholdReached(string $batch, string $mailable, int $threshold): void
+    {
+        DB::transaction(function () use ($batch, $mailable, $threshold) {
+            $records = Model::where('batch', $batch)
+                ->where('mailable', $mailable)
+                ->whereNotIn('frequency', $this->frequencies)
+                ->lockForUpdate()
+                ->get();
+
+            if ($records->count() < $threshold) {
+                return;
+            }
+
+            $this->sendBatch($this->method, $mailable, $records->pluck('data')->toArray());
+            Model::whereIn('id', $records->pluck('id')->all())->delete();
+        });
     }
 
     protected function sendBatch(string $method, string $mailable, array $data): void
@@ -71,6 +87,6 @@ class LaravelDigest
 
     protected function isValidMailable(string $mailable): bool
     {
-        return class_exists($mailable);
+        return class_exists($mailable) && is_subclass_of($mailable, Mailable::class);
     }
 }

@@ -34,12 +34,7 @@ class LaravelDigestServiceProvider extends ServiceProvider
     {
         $this->mergeConfigFrom(__DIR__.'/../config/laravel-digest.php', 'laravel-digest');
 
-        $this->app->singleton('digest', fn () => new LaravelDigest());
-    }
-
-    public function provides(): array
-    {
-        return ['laravel-digest'];
+        $this->app->singleton('digest', fn () => new LaravelDigest);
     }
 
     protected function scheduleDigestCommands(): void

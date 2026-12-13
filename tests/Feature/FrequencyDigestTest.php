@@ -15,9 +15,13 @@ class FrequencyDigestTest extends TestCase
     use RefreshDatabase;
 
     protected $dailyDigestCommand = 'digest:send daily';
+
     protected $weeklyDigestCommand = 'digest:send weekly';
+
     protected $monthlyDigestCommand = 'digest:send monthly';
+
     protected $customDigestCommand = 'digest:send custom';
+
     protected $batchName = 'testBatch';
 
     public function test_frequency_digest_email_sending_events_are_registered(): void
