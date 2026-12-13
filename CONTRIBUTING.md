@@ -13,12 +13,31 @@ If you want to contribute but do not know where to start, this list provides som
 
 ## Development Setup
 
-After cloning, enable the versioned git hooks so Pint runs before every push:
+After cloning:
 
 ```bash
 composer install
+composer global require laravel/pint
 git config core.hooksPath .githooks
 ```
+
+Pint is installed globally rather than as a dev dependency so the test matrix (which also runs on PHP 8.2) doesn't pull in Pint's newer PHP requirements.
+
+Make sure Composer's global `bin` directory is on your `PATH`, otherwise `composer lint`, `composer fix`, and the pre-push hook won't find `pint`. Find the path with:
+
+```bash
+composer global config bin-dir --absolute
+```
+
+Then add it to your shell init (e.g. `~/.zshrc` or `~/.bashrc`):
+
+```bash
+export PATH="$(composer global config bin-dir --absolute --quiet):$PATH"
+```
+
+Reload (`source ~/.zshrc`) and verify with `which pint`.
+
+CI installs Pint via `shivammathur/setup-php`'s `tools:` input, so none of this applies to the Lint workflow.
 
 Useful scripts:
 

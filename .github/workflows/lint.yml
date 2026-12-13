@@ -17,7 +17,6 @@ jobs:
         with:
           php-version: 8.3
           coverage: none
-      - name: Install dependencies
-        run: composer install --prefer-dist --no-interaction --no-progress
+          tools: pint
       - name: Run Pint
-        run: vendor/bin/pint --test
+        run: pint --test

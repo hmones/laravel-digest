@@ -3,18 +3,23 @@
 # Blocks the push if any file would be reformatted.
 # To enable: git config core.hooksPath .githooks
 
-if [ ! -x vendor/bin/pint ]; then
-    echo "pre-push: vendor/bin/pint not found. Run 'composer install' first." >&2
+if command -v pint >/dev/null 2>&1; then
+    PINT="pint"
+elif [ -x vendor/bin/pint ]; then
+    PINT="vendor/bin/pint"
+else
+    echo "pre-push: pint not found." >&2
+    echo "pre-push: install globally with 'composer global require laravel/pint'." >&2
     exit 1
 fi
 
 echo "pre-push: running Pint..."
-vendor/bin/pint --test
+"$PINT" --test
 status=$?
 
 if [ $status -ne 0 ]; then
     echo "" >&2
-    echo "pre-push: Pint found style issues. Run 'composer fix' to auto-correct." >&2
+    echo "pre-push: Pint found style issues. Run '$PINT' (or 'composer fix') to auto-correct." >&2
     exit $status
 fi
 

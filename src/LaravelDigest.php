@@ -47,30 +47,31 @@ class LaravelDigest
 
         Model::create(compact(['batch', 'mailable', 'frequency', 'data']));
 
-        if (in_array($frequency, $this->frequencies)) {
-            return true;
+        $isAmountBased = ! in_array($frequency, $this->frequencies);
+
+        if ($isAmountBased && config('laravel-digest.amount.enabled')) {
+            $this->dispatchIfThresholdReached($batch, $mailable, (int) $frequency);
         }
 
-        if (! config('laravel-digest.amount.enabled')) {
-            return true;
-        }
+        return true;
+    }
 
-        DB::transaction(function () use ($batch, $mailable, $frequency) {
+    protected function dispatchIfThresholdReached(string $batch, string $mailable, int $threshold): void
+    {
+        DB::transaction(function () use ($batch, $mailable, $threshold) {
             $records = Model::where('batch', $batch)
                 ->where('mailable', $mailable)
                 ->whereNotIn('frequency', $this->frequencies)
                 ->lockForUpdate()
                 ->get();
 
-            if ($records->count() < (int) $frequency) {
+            if ($records->count() < $threshold) {
                 return;
             }
 
             $this->sendBatch($this->method, $mailable, $records->pluck('data')->toArray());
             Model::whereIn('id', $records->pluck('id')->all())->delete();
         });
-
-        return true;
     }
 
     protected function sendBatch(string $method, string $mailable, array $data): void
